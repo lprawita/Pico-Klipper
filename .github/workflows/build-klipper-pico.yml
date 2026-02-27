@@ -1,0 +1,40 @@
+name: Build Klipper for Raspberry Pi Pico (USB)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'Pico_Klipper_Build/**'
+      - '.github/workflows/build-klipper-pico.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Install ARM toolchain and build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make gcc-arm-none-eabi g++ python3
+
+      - name: Clone Klipper
+        run: |
+          git clone --depth 1 https://github.com/Klipper3d/klipper.git klipper
+
+      - name: Configure for RP2040 Pico USB
+        run: |
+          cp repo/Pico_Klipper_Build/firmware.config klipper/.config
+          cd klipper && make olddefconfig
+
+      - name: Build firmware
+        run: |
+          cd klipper && make clean && make
+
+      - name: Upload klipper.uf2
+        uses: actions/upload-artifact@v4
+        with:
+          name: klipper-pico-uf2
+          path: klipper/out/klipper.uf2
